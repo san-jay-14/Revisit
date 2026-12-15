@@ -94,7 +94,7 @@ NODE_ENV=development
 | repetitions          | number       | default 0 (consecutive successful reviews)                                                                  |
 | nextReviewAt         | Date or null | null until the first attempt                                                                                |
 | lastReviewedAt       | Date or null | null until the first attempt                                                                                |
-| version              | integer      | default 0. Incremented on every attempt, used to detect concurrent attempts                                 |
+| version              | integer      | always equals the number of attempts. A problem created with firstAttempt starts at 1                       |
 | createdAt, updatedAt | Date         | automatic                                                                                                   |
 
 Indexes: `{ userId: 1, nextReviewAt: 1 }`, and a unique partial index on `{ userId: 1, url: 1 }` whose filter is `url` being a string (`{ url: { $type: "string" } }`).
@@ -114,7 +114,7 @@ URL normalization: parse with `URL`, lowercase the host, drop the `#fragment`, r
 | note        | string  | optional, max 1000                                                                                                                             |
 | quality     | integer | 0 to 5, computed by the scheduler and stored for later analysis. A historical record: not recomputed if the problem's difficulty changes later |
 
-Why attempts are embedded: logging an attempt and updating the schedule is one atomic write on one document, so no transaction is needed. Record this in `docs/DECISIONS.md`.
+Why attempts are embedded: the attempt and the schedule update are written together as one conditional update on one document, so no transaction is needed. The version field guards against two attempts computed from the same state. Record this in docs/DECISIONS.md.
 
 ## Scheduler (`services/scheduler.ts`)
 
@@ -269,6 +269,7 @@ Definitions:
 
 - `dueToday`: problems whose `nextReviewAt` falls on today's local date. `overdue`: problems whose `nextReviewAt` is before today's local date. The queue contains both. The 200 item cap applies to the queue only, not to these counts.
 - Streak: consecutive local calendar days with at least one attempt. If nothing is logged today yet, the streak counts back from yesterday (it only breaks when a day ends with no attempt). Use the user's timezone.
+- `longestStreak`: the longest run of consecutive local calendar days with at least one attempt, over all attempts.
 - `attemptsLast7Days`: 7 entries `{ date, count }`, oldest to newest, ending today in the user's timezone, zero filled, `date` formatted `YYYY-MM-DD`.
 - `solvedAloneRate`: `solved_alone` attempts divided by all attempts, a fraction from 0 to 1, or null if there are no attempts.
 - `avgTimeMinutes`: the mean of `timeMinutes` over attempts, rounded to one decimal, or null if there are no attempts.
