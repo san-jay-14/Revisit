@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
-import { app } from "./app";
+import { createApp } from "./app";
 import { loadConfig } from "./config/env";
 
 async function start(): Promise<void> {
   const config = loadConfig();
   await mongoose.connect(config.MONGODB_URI);
-  app.listen(config.PORT, () => {
+  createApp(config).listen(config.PORT, () => {
     console.log(`Server listening on port ${config.PORT}`);
   });
 }
