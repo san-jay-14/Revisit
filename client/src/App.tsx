@@ -5,6 +5,7 @@ import { PublicOnly } from "./components/PublicOnly";
 import { RequireAuth } from "./components/RequireAuth";
 import { AuthProvider } from "./hooks/useAuth";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ProblemsPage } from "./pages/ProblemsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 
@@ -20,6 +21,7 @@ export function App() {
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/problems" element={<ProblemsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

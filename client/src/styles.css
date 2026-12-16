@@ -195,3 +195,41 @@ h2 {
   font-size: 0.75rem;
   color: #666;
 }
+
+.main-nav {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.main-nav a[aria-current="page"] {
+  font-weight: 700;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+select,
+textarea {
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+}
