@@ -1,6 +1,6 @@
 import { Types } from "mongoose";
 import { AppError } from "../errors";
-import { Problem, type DIFFICULTIES } from "../models/Problem";
+import { DEFAULT_EASE, Problem, type DIFFICULTIES } from "../models/Problem";
 import type { AttemptInput, CreateProblemInput, ListQuery, UpdateProblemInput } from "../schemas/problems";
 import { getUserById } from "./auth";
 import { now } from "./clock";
@@ -127,10 +127,26 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const NEW_PROBLEM_STATE: ScheduleState = {
+  ease: DEFAULT_EASE,
+  intervalDays: 0,
+  repetitions: 0,
+  nextReviewAt: null,
+  lastReviewedAt: null,
+};
+
+/** The stored fields for a problem created with its first attempt: the attempt, its schedule and version 1. */
+async function firstAttemptFields(userId: string, difficulty: AttemptTarget["difficulty"], input: AttemptInput) {
+  const timezone = await loadUserTimezone(userId);
+  const { attempt, schedule } = buildAttemptWrite({ state: NEW_PROBLEM_STATE, difficulty }, timezone, input, now());
+  return { attempts: [attempt], ...schedule, version: 1 };
+}
+
 export async function createProblem(userId: string, input: CreateProblemInput) {
-  const { url, ...fields } = input;
+  const { url, firstAttempt, ...fields } = input;
+  const attemptFields = firstAttempt ? await firstAttemptFields(userId, fields.difficulty, firstAttempt) : {};
   try {
-    const problem = await Problem.create({ ...fields, userId, ...(url && { url }) });
+    const problem = await Problem.create({ ...fields, userId, ...(url && { url }), ...attemptFields });
     return toPublicDetail(problem.toObject());
   } catch (error) {
     if (isDuplicateKeyError(error)) throw new AppError("CONFLICT", DUPLICATE_URL_MESSAGE);
