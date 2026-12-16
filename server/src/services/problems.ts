@@ -181,7 +181,7 @@ export async function updateProblem(userId: string, id: string, patch: UpdatePro
 
   try {
     const problem = await Problem.findOneAndUpdate({ _id: id, userId }, update, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).lean();
     if (!problem) throw notFound();
