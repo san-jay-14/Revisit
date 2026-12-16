@@ -85,7 +85,10 @@ it("toFormErrors keeps only messages for the form's fields, else a form-level me
     { path: "email", message: "second message ignored" },
     { path: "other", message: "not a field" },
   ]);
-  expect(toFormErrors(withFields, ["email", "password"])).toEqual({ fields: { email: "Invalid email" }, form: null });
+  expect(toFormErrors(withFields, ["email", "password"])).toEqual({
+    fields: { email: "Enter a valid email address" },
+    form: null,
+  });
 
   const noFields = new ApiError(401, "UNAUTHENTICATED", "Invalid email or password");
   expect(toFormErrors(noFields, ["email", "password"])).toEqual({ fields: {}, form: "Invalid email or password" });

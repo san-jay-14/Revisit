@@ -1,3 +1,4 @@
+import { plainMessage } from "./messages";
 import type { ErrorDetail } from "./types";
 
 const API_PREFIX = "/api";
@@ -74,15 +75,6 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   return data as T;
 }
 
-/** The first message for each field path in the error's details. */
-export function fieldErrors(error: ApiError): Record<string, string> {
-  const messages: Record<string, string> = {};
-  for (const detail of error.details) {
-    if (!(detail.path in messages)) messages[detail.path] = detail.message;
-  }
-  return messages;
-}
-
 export interface FormErrors {
   fields: Record<string, string>;
   /** Shown above the form when no message belongs to one of its fields. */
@@ -96,13 +88,16 @@ function fieldFor(path: string, fieldNames: string[]): string | undefined {
   return fieldNames.includes(first) ? first : undefined;
 }
 
-/** Splits an error into messages for the given form fields, or one form-level message if none match. */
+/**
+ * Splits an error into messages for the given form fields, or one form-level message if none match.
+ * Field messages are rewritten into plain language, so no page has to.
+ */
 export function toFormErrors(error: unknown, fieldNames: string[]): FormErrors {
   if (!(error instanceof ApiError)) return { fields: {}, form: UNKNOWN_ERROR_MESSAGE };
   const fields: Record<string, string> = {};
   for (const detail of error.details) {
     const field = fieldFor(detail.path, fieldNames);
-    if (field && !(field in fields)) fields[field] = detail.message;
+    if (field && !(field in fields)) fields[field] = plainMessage(detail.message, detail.path);
   }
   return { fields, form: Object.keys(fields).length > 0 ? null : error.message };
 }

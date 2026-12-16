@@ -15,7 +15,7 @@ it("shows server validation messages under the matching fields", async () => {
           message: "Invalid input",
           details: [
             { path: "email", message: "Invalid email" },
-            { path: "password", message: "Too small: expected at least 8 characters" },
+            { path: "password", message: "Too small: expected string to have >=8 characters" },
           ],
         },
       },
@@ -27,9 +27,9 @@ it("shows server validation messages under the matching fields", async () => {
   type("Password", "short");
   fireEvent.click(screen.getByRole("button", { name: "Register" }));
 
-  const emailError = await screen.findByText("Invalid email");
+  const emailError = await screen.findByText("Enter a valid email address");
   expect(emailError.closest(".field")?.querySelector("input")?.id).toBe("email");
-  const passwordError = screen.getByText("Too small: expected at least 8 characters");
+  const passwordError = screen.getByText("Use at least 8 characters");
   expect(passwordError.closest(".field")?.querySelector("input")?.id).toBe("password");
   expect(screen.queryByText("Invalid input")).toBeNull();
 });

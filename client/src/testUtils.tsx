@@ -41,6 +41,17 @@ export function resetAfterEach(): void {
   });
 }
 
+// jsdom does not implement showModal() and close() on <dialog>: open and close it by the `open` attribute.
+if (typeof HTMLDialogElement.prototype.showModal !== "function") {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+}
+
 /** A reply that never arrives, to keep a request in its loading state. */
 export const PENDING: Reply = { status: -1 };
 

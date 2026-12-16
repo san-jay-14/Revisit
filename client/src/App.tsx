@@ -6,6 +6,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { AuthProvider } from "./hooks/useAuth";
 import { AddProblemPage } from "./pages/AddProblemPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ProblemDetailPage } from "./pages/ProblemDetailPage";
 import { ProblemsPage } from "./pages/ProblemsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -24,6 +25,7 @@ export function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/problems" element={<ProblemsPage />} />
               <Route path="/problems/new" element={<AddProblemPage />} />
+              <Route path="/problems/:id" element={<ProblemDetailPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
