@@ -170,7 +170,7 @@ describe("POST /api/problems", () => {
     );
   });
 
-  it.each(["firstAttempt", "attempts", "ease", "version", "userId", "id", "nextReviewAt", "bogus"])(
+  it.each(["attempts", "ease", "version", "userId", "id", "nextReviewAt", "bogus"])(
     "rejects the unknown or non-writable field %s",
     async (field) => {
       const { agent } = await signUp();

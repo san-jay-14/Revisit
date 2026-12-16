@@ -209,13 +209,13 @@ describe("POST /api/problems/:id/attempts: scheduling", () => {
 
   it("uses the problem's difficulty for the time target", async () => {
     const { agent } = await signUp();
-    const hardId = await createdId(agent, { title: "Hard one", difficulty: "hard" });
-    const easyId = await createdId(agent, { title: "Easy one", difficulty: "easy" });
-    const attempt = { outcome: "solved_alone", timeMinutes: 61, confidence: 5 };
+    const hardAtTarget = await createdId(agent, { title: "Hard A", difficulty: "hard" });
+    const hardOver = await createdId(agent, { title: "Hard B", difficulty: "hard" });
+    const easyOver = await createdId(agent, { title: "Easy", difficulty: "easy" });
 
-    const hard = await logAttempt(agent, hardId, { ...attempt, timeMinutes: 60 });
-    const slowHard = await logAttempt(agent, hardId, attempt);
-    const slowEasy = await logAttempt(agent, easyId, { ...attempt, timeMinutes: 16 });
+    const hard = await logAttempt(agent, hardAtTarget, { ...solvedAlone, timeMinutes: 60 });
+    const slowHard = await logAttempt(agent, hardOver, { ...solvedAlone, timeMinutes: 61 });
+    const slowEasy = await logAttempt(agent, easyOver, { ...solvedAlone, timeMinutes: 16 });
 
     expect(hard.body.attempts[0].quality).toBe(5);
     expect(slowHard.body.attempts[0].quality).toBe(4);
@@ -336,6 +336,127 @@ describe("POST /api/problems/:id/attempts: validation", () => {
     expect(text).not.toContain('"_id"');
     expect(text).not.toContain("__v");
     expect(text).not.toContain("passwordHash");
+  });
+});
+
+describe("POST /api/problems with firstAttempt", () => {
+  function createWithFirstAttempt(agent: Agent, firstAttempt: unknown, problem: object = twoSum): request.Test {
+    return agent.post("/api/problems").send({ ...problem, firstAttempt });
+  }
+
+  it("creates the problem with the attempt, the computed schedule and version 1", async () => {
+    const { agent } = await signUp();
+
+    const res = await createWithFirstAttempt(agent, { ...solvedAlone, note: "easy win" });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      title: "Two Sum",
+      ease: 2.6,
+      intervalDays: 1,
+      repetitions: 1,
+      nextReviewAt: "2026-12-16T18:30:00.000Z",
+      lastReviewedAt: "2026-12-16T04:30:00.000Z",
+      version: 1,
+    });
+    expect(res.body.attempts).toEqual([
+      {
+        attemptedAt: "2026-12-16T04:30:00.000Z",
+        outcome: "solved_alone",
+        timeMinutes: 10,
+        confidence: 5,
+        note: "easy win",
+        quality: 5,
+      },
+    ]);
+    const stored = await Problem.findById(res.body.id).lean();
+    expect(stored?.attempts).toHaveLength(1);
+    expect(stored?.version).toBe(1);
+  });
+
+  it.each([
+    ["failed", { outcome: "failed", timeMinutes: 10, confidence: 4 }, { quality: 1, ease: 2.5, repetitions: 0 }],
+    [
+      "solved with hints, low confidence",
+      { outcome: "solved_with_hints", timeMinutes: 12, confidence: 3 },
+      { quality: 2, ease: 2.5, repetitions: 0 },
+    ],
+    [
+      "solved with hints, confident",
+      { outcome: "solved_with_hints", timeMinutes: 12, confidence: 4 },
+      { quality: 3, ease: 2.36, repetitions: 1 },
+    ],
+  ])("schedules a %s first attempt like the spec examples", async (_name, firstAttempt, expected) => {
+    const { agent } = await signUp();
+
+    const res = await createWithFirstAttempt(agent, firstAttempt);
+
+    expect(res.status).toBe(201);
+    expect(res.body.attempts[0].quality).toBe(expected.quality);
+    expect(res.body).toMatchObject({
+      ease: expected.ease,
+      intervalDays: 1,
+      repetitions: expected.repetitions,
+      nextReviewAt: "2026-12-16T18:30:00.000Z",
+      version: 1,
+    });
+  });
+
+  it("uses the new problem's difficulty and the user's timezone", async () => {
+    const { agent } = await signUp("ny@example.com", "America/New_York");
+    setNow("2026-12-16T03:00:00Z");
+
+    const res = await createWithFirstAttempt(agent, { ...solvedAlone, timeMinutes: 61 }, { title: "H", difficulty: "hard" });
+
+    expect(res.body.attempts[0].quality).toBe(4);
+    expect(res.body.nextReviewAt).toBe("2026-12-16T05:00:00.000Z");
+  });
+
+  it("keeps a problem created without firstAttempt unscheduled at version 0", async () => {
+    const { agent } = await signUp();
+
+    const res = await agent.post("/api/problems").send(twoSum);
+
+    expect(res.body).toMatchObject({ attempts: [], nextReviewAt: null, lastReviewedAt: null, version: 0 });
+  });
+
+  it.each([
+    ["a missing outcome", { timeMinutes: 10, confidence: 5 }, "firstAttempt.outcome"],
+    ["confidence out of range", { ...solvedAlone, confidence: 6 }, "firstAttempt.confidence"],
+    ["a client-supplied attemptedAt", { ...solvedAlone, attemptedAt: "2020-01-01T00:00:00Z" }, "firstAttempt.attemptedAt"],
+    ["a client-supplied quality", { ...solvedAlone, quality: 5 }, "firstAttempt.quality"],
+    ["a non-object", "solved", "firstAttempt"],
+  ])("rejects firstAttempt with %s with 400 and stores nothing", async (_name, firstAttempt, path) => {
+    const { agent } = await signUp();
+
+    const res = await createWithFirstAttempt(agent, firstAttempt);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(detailPaths(res)).toContain(path);
+    expect(await Problem.countDocuments()).toBe(0);
+  });
+
+  it("returns 409 for a duplicate url and stores no second problem", async () => {
+    const { agent } = await signUp();
+    const url = "https://leetcode.com/problems/two-sum";
+    await agent.post("/api/problems").send({ ...twoSum, url });
+
+    const res = await createWithFirstAttempt(agent, solvedAlone, { ...twoSum, url });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("CONFLICT");
+    expect(await Problem.countDocuments()).toBe(1);
+  });
+
+  it("still rejects firstAttempt on PATCH", async () => {
+    const { agent } = await signUp();
+    const id = await createdId(agent);
+
+    const res = await agent.patch(`/api/problems/${id}`).send({ firstAttempt: solvedAlone });
+
+    expect(res.status).toBe(400);
+    expect(detailPaths(res)).toEqual(["firstAttempt"]);
   });
 });
 
