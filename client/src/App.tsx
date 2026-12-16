@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { PublicOnly } from "./components/PublicOnly";
 import { RequireAuth } from "./components/RequireAuth";
 import { AuthProvider } from "./hooks/useAuth";
+import { AddProblemPage } from "./pages/AddProblemPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProblemsPage } from "./pages/ProblemsPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -22,6 +23,7 @@ export function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/problems" element={<ProblemsPage />} />
+              <Route path="/problems/new" element={<AddProblemPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
