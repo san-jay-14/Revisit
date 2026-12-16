@@ -3,7 +3,7 @@ import type { ChangeEvent } from "react";
 interface FormFieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password";
+  type?: "text" | "email" | "password" | "number" | "url";
   value: string;
   onChange: (value: string) => void;
   error?: string;

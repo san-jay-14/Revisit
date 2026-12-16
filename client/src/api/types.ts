@@ -50,6 +50,78 @@ export interface TopicStat {
   enoughData: boolean;
 }
 
+export type Platform = "leetcode" | "codeforces" | "hackerrank" | "geeksforgeeks" | "codechef" | "other";
+export type Outcome = "solved_alone" | "solved_with_hints" | "failed";
+
+export interface Attempt {
+  attemptedAt: string;
+  outcome: Outcome;
+  timeMinutes: number;
+  confidence: number;
+  note?: string;
+  quality: number;
+}
+
+export interface Problem {
+  id: string;
+  title: string;
+  url?: string;
+  platform: Platform;
+  difficulty: Difficulty;
+  topics: string[];
+  notes?: string;
+  ease: number;
+  intervalDays: number;
+  repetitions: number;
+  nextReviewAt: string | null;
+  lastReviewedAt: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProblemDetail extends Problem {
+  /** Newest first. */
+  attempts: Attempt[];
+}
+
+export interface ProblemListItem extends Problem {
+  attemptCount: number;
+  lastAttemptedAt: string | null;
+}
+
+export interface ProblemPage {
+  items: ProblemListItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface AttemptInput {
+  outcome: Outcome;
+  timeMinutes: number;
+  confidence: number;
+  note?: string;
+}
+
+export interface ProblemInput {
+  title: string;
+  url?: string;
+  platform: Platform;
+  difficulty: Difficulty;
+  topics: string[];
+  notes?: string;
+  firstAttempt?: AttemptInput;
+}
+
+export interface ProblemFilters {
+  page: number;
+  topic: string;
+  difficulty: string;
+  platform: string;
+  q: string;
+}
+
 export interface LoginInput {
   email: string;
   password: string;

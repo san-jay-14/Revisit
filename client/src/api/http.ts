@@ -89,9 +89,20 @@ export interface FormErrors {
   form: string | null;
 }
 
+/** The form field a detail path belongs to: the path itself, else its first segment ("topics.2" is "topics"). */
+function fieldFor(path: string, fieldNames: string[]): string | undefined {
+  if (fieldNames.includes(path)) return path;
+  const [first] = path.split(".");
+  return fieldNames.includes(first) ? first : undefined;
+}
+
 /** Splits an error into messages for the given form fields, or one form-level message if none match. */
 export function toFormErrors(error: unknown, fieldNames: string[]): FormErrors {
   if (!(error instanceof ApiError)) return { fields: {}, form: UNKNOWN_ERROR_MESSAGE };
-  const fields = Object.fromEntries(Object.entries(fieldErrors(error)).filter(([path]) => fieldNames.includes(path)));
+  const fields: Record<string, string> = {};
+  for (const detail of error.details) {
+    const field = fieldFor(detail.path, fieldNames);
+    if (field && !(field in fields)) fields[field] = detail.message;
+  }
   return { fields, form: Object.keys(fields).length > 0 ? null : error.message };
 }
