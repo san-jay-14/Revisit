@@ -70,7 +70,7 @@ interface ListRecord extends ProblemRecord {
   lastAttemptedAt: Date | null;
 }
 
-function toPublicFields(problem: ProblemRecord) {
+export function toPublicFields(problem: ProblemRecord) {
   return {
     id: problem._id.toString(),
     userId: problem.userId.toString(),
