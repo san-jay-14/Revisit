@@ -1,0 +1,72 @@
+import type { ErrorDetail } from "./types";
+
+const API_PREFIX = "/api";
+const NETWORK_ERROR_MESSAGE = "Could not reach the server";
+const UNKNOWN_ERROR_MESSAGE = "Something went wrong";
+
+/** The server's error envelope `{ error: { code, message, details } }` as an Error. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: ErrorDetail[];
+
+  constructor(status: number, code: string, message: string, details: ErrorDetail[] = []) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+interface ErrorBody {
+  error?: { code?: string; message?: string; details?: ErrorDetail[] };
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (text === "") return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function toApiError(status: number, body: unknown): ApiError {
+  const error = (body as ErrorBody | undefined)?.error;
+  return new ApiError(
+    status,
+    error?.code ?? "INTERNAL_ERROR",
+    error?.message ?? UNKNOWN_ERROR_MESSAGE,
+    error?.details ?? [],
+  );
+}
+
+/** One JSON request to the API. Resolves with the parsed body (undefined for 204) or throws ApiError. */
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_PREFIX}${path}`, {
+      method,
+      credentials: "include",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", NETWORK_ERROR_MESSAGE);
+  }
+
+  const data = await readJson(response);
+  if (!response.ok) throw toApiError(response.status, data);
+  return data as T;
+}
+
+/** The first message for each field path in the error's details. */
+export function fieldErrors(error: ApiError): Record<string, string> {
+  const messages: Record<string, string> = {};
+  for (const detail of error.details) {
+    if (!(detail.path in messages)) messages[detail.path] = detail.message;
+  }
+  return messages;
+}
