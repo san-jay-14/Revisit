@@ -43,6 +43,14 @@ function toApiError(status: number, body: unknown): ApiError {
   );
 }
 
+const AUTH_PATH_PREFIX = "/auth/";
+let onSessionExpired: (() => void) | null = null;
+
+/** Registers what happens when a non-auth request is answered 401 (the cookie expired mid-session). */
+export function setSessionExpiredHandler(handler: (() => void) | null): void {
+  onSessionExpired = handler;
+}
+
 /** One JSON request to the API. Resolves with the parsed body (undefined for 204) or throws ApiError. */
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -58,7 +66,11 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   }
 
   const data = await readJson(response);
-  if (!response.ok) throw toApiError(response.status, data);
+  if (!response.ok) {
+    // Auth calls answer 401 for wrong credentials or "not logged in"; their callers handle that themselves.
+    if (response.status === 401 && !path.startsWith(AUTH_PATH_PREFIX)) onSessionExpired?.();
+    throw toApiError(response.status, data);
+  }
   return data as T;
 }
 

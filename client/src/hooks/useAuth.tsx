@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import * as authApi from "../api/auth";
-import { ApiError } from "../api/http";
+import { ApiError, setSessionExpiredHandler } from "../api/http";
 import type { LoginInput, User } from "../api/types";
 
 type Status = "loading" | "ready" | "unreachable";
@@ -45,6 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [attempt]);
+
+  // A 401 on any other call means the cookie expired: drop the user so RequireAuth sends them to /login.
+  useEffect(() => {
+    setSessionExpiredHandler(() => setUser(null));
+    return () => setSessionExpiredHandler(null);
+  }, []);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
