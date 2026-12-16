@@ -70,3 +70,16 @@ export function fieldErrors(error: ApiError): Record<string, string> {
   }
   return messages;
 }
+
+export interface FormErrors {
+  fields: Record<string, string>;
+  /** Shown above the form when no message belongs to one of its fields. */
+  form: string | null;
+}
+
+/** Splits an error into messages for the given form fields, or one form-level message if none match. */
+export function toFormErrors(error: unknown, fieldNames: string[]): FormErrors {
+  if (!(error instanceof ApiError)) return { fields: {}, form: UNKNOWN_ERROR_MESSAGE };
+  const fields = Object.fromEntries(Object.entries(fieldErrors(error)).filter(([path]) => fieldNames.includes(path)));
+  return { fields, form: Object.keys(fields).length > 0 ? null : error.message };
+}

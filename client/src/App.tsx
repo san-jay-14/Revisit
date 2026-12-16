@@ -1,3 +1,30 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AuthGate } from "./components/AuthGate";
+import { Layout } from "./components/Layout";
+import { PublicOnly } from "./components/PublicOnly";
+import { RequireAuth } from "./components/RequireAuth";
+import { AuthProvider } from "./hooks/useAuth";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
+
 export function App() {
-  return <h1>Revisit</h1>;
+  return (
+    <AuthProvider>
+      <AuthGate>
+        <Routes>
+          <Route element={<PublicOnly />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
+          <Route element={<RequireAuth />}>
+            <Route element={<Layout />}>
+              <Route path="/" element={<HomePage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthGate>
+    </AuthProvider>
+  );
 }
