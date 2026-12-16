@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { mockApi, NOT_LOGGED_IN, renderAt, resetAfterEach, sentBody, type, USER } from "../testUtils";
+import { EMPTY_DASHBOARD, mockApi, NOT_LOGGED_IN, renderAt, resetAfterEach, sentBody, type, USER } from "../testUtils";
 
 resetAfterEach();
 
@@ -54,6 +54,7 @@ it("sends the browser timezone when registering, then shows the protected page",
   const fetchMock = mockApi({
     "GET /api/auth/me": NOT_LOGGED_IN,
     "POST /api/auth/register": { status: 201, body: USER },
+    ...EMPTY_DASHBOARD,
   });
   renderAt("/register");
   await screen.findByRole("heading", { name: "Register" });

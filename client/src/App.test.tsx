@@ -1,13 +1,13 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { mockApi, NOT_LOGGED_IN, renderAt, resetAfterEach, USER } from "./testUtils";
+import { EMPTY_DASHBOARD, mockApi, NOT_LOGGED_IN, renderAt, resetAfterEach, USER } from "./testUtils";
 
 resetAfterEach();
 
 it("keeps the user logged in on refresh: /me succeeds, so the protected page shows", async () => {
-  mockApi({ "GET /api/auth/me": { status: 200, body: USER } });
+  mockApi({ "GET /api/auth/me": { status: 200, body: USER }, ...EMPTY_DASHBOARD });
   renderAt("/");
-  expect(await screen.findByRole("heading", { name: "Revisit" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
   expect(screen.getByText("me@example.com")).toBeTruthy();
 });
 
@@ -18,7 +18,7 @@ it("sends a logged-out visitor from a protected page to the login page", async (
 });
 
 it("sends a logged-in user away from the login page", async () => {
-  mockApi({ "GET /api/auth/me": { status: 200, body: USER } });
+  mockApi({ "GET /api/auth/me": { status: 200, body: USER }, ...EMPTY_DASHBOARD });
   renderAt("/login");
   expect(await screen.findByText("me@example.com")).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Log in" })).toBeNull();
@@ -34,6 +34,7 @@ it("shows a retry screen when the server cannot be reached", async () => {
 it("logs out and returns to the login page", async () => {
   const fetchMock = mockApi({
     "GET /api/auth/me": { status: 200, body: USER },
+    ...EMPTY_DASHBOARD,
     "POST /api/auth/logout": { status: 204 },
   });
   renderAt("/");

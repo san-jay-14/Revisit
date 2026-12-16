@@ -14,6 +14,25 @@ export const NOT_LOGGED_IN: Reply = {
   body: { error: { code: "UNAUTHENTICATED", message: "Not authenticated" } },
 };
 
+/** Empty but valid replies for the three dashboard endpoints. */
+export const EMPTY_DASHBOARD: Record<string, Reply> = {
+  "GET /api/queue/today": { status: 200, body: { items: [] } },
+  "GET /api/stats/summary": {
+    status: 200,
+    body: {
+      totalProblems: 0,
+      totalAttempts: 0,
+      dueToday: 0,
+      overdue: 0,
+      currentStreak: 0,
+      longestStreak: 0,
+      attemptsLast7Days: [],
+      solvedAloneRate: null,
+    },
+  },
+  "GET /api/stats/topics": { status: 200, body: { items: [] } },
+};
+
 /** Cleans the DOM and restores fetch after every test in the file that calls this. */
 export function resetAfterEach(): void {
   afterEach(() => {
@@ -22,12 +41,23 @@ export function resetAfterEach(): void {
   });
 }
 
-/** Replaces fetch with replies keyed by "METHOD /api/path". Any other request fails the test. */
-export function mockApi(replies: Record<string, Reply>) {
+/** A reply that never arrives, to keep a request in its loading state. */
+export const PENDING: Reply = { status: -1 };
+
+/**
+ * Replaces fetch with replies keyed by "METHOD /api/path". Any other request fails the test.
+ * A list of replies is used in order, and the last one repeats.
+ */
+export function mockApi(replies: Record<string, Reply | Reply[]>) {
+  const used: Record<string, number> = {};
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const key = `${init?.method ?? "GET"} ${url}`;
-    const reply = replies[key];
-    if (!reply) throw new Error(`Unexpected request: ${key}`);
+    const entry = replies[key];
+    if (!entry) throw new Error(`Unexpected request: ${key}`);
+    const sequence = Array.isArray(entry) ? entry : [entry];
+    const reply = sequence[Math.min(used[key] ?? 0, sequence.length - 1)];
+    used[key] = (used[key] ?? 0) + 1;
+    if (reply.status === PENDING.status) return new Promise<Response>(() => undefined);
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status });
   });
   vi.stubGlobal("fetch", fetchMock);

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { mockApi, NOT_LOGGED_IN, renderAt, resetAfterEach, sentBody, type, USER } from "../testUtils";
+import { EMPTY_DASHBOARD, mockApi, NOT_LOGGED_IN, renderAt, resetAfterEach, sentBody, type, USER } from "../testUtils";
 
 resetAfterEach();
 
@@ -55,6 +55,7 @@ it("logs in and shows the protected page", async () => {
   const fetchMock = mockApi({
     "GET /api/auth/me": NOT_LOGGED_IN,
     "POST /api/auth/login": { status: 200, body: USER },
+    ...EMPTY_DASHBOARD,
   });
   renderAt("/login");
   await openLogin();

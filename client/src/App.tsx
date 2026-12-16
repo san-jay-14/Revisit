@@ -4,7 +4,7 @@ import { Layout } from "./components/Layout";
 import { PublicOnly } from "./components/PublicOnly";
 import { RequireAuth } from "./components/RequireAuth";
 import { AuthProvider } from "./hooks/useAuth";
-import { HomePage } from "./pages/HomePage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 
@@ -19,7 +19,7 @@ export function App() {
           </Route>
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
-              <Route path="/" element={<HomePage />} />
+              <Route path="/" element={<DashboardPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
