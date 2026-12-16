@@ -453,7 +453,7 @@ describe("POST /api/problems with firstAttempt", () => {
     const { agent } = await signUp();
     const id = await createdId(agent);
 
-    const res = await agent.patch(`/api/problems/${id}`).send({ firstAttempt: solvedAlone });
+    const res = await agent.patch(`/api/problems/${id}`).send({ title: "Ok", firstAttempt: solvedAlone });
 
     expect(res.status).toBe(400);
     expect(detailPaths(res)).toEqual(["firstAttempt"]);
