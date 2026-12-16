@@ -58,6 +58,7 @@ export const createProblemSchema = z.strictObject({
   difficulty,
   topics: topics.optional(),
   notes: notes.optional(),
+  firstAttempt: attemptInputSchema.optional(),
 });
 
 export const updateProblemSchema = z

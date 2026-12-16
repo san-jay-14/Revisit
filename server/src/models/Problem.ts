@@ -10,7 +10,7 @@ export const MAX_TITLE_LENGTH = 200;
 export const MAX_URL_LENGTH = 500;
 export const MAX_NOTES_LENGTH = 5000;
 
-const DEFAULT_EASE = 2.5;
+export const DEFAULT_EASE = 2.5;
 const MIN_EASE = 1.3;
 
 const integer = { validator: Number.isInteger, message: "{PATH} must be an integer" };
