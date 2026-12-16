@@ -51,8 +51,8 @@ interface ProblemRecord {
   ease: number;
   intervalDays: number;
   repetitions: number;
-  nextReviewAt: Date | null;
-  lastReviewedAt: Date | null;
+  nextReviewAt?: Date | null;
+  lastReviewedAt?: Date | null;
   version: number;
   createdAt: Date;
   updatedAt: Date;
@@ -80,8 +80,8 @@ function toPublicFields(problem: ProblemRecord) {
     ease: problem.ease,
     intervalDays: problem.intervalDays,
     repetitions: problem.repetitions,
-    nextReviewAt: problem.nextReviewAt,
-    lastReviewedAt: problem.lastReviewedAt,
+    nextReviewAt: problem.nextReviewAt ?? null,
+    lastReviewedAt: problem.lastReviewedAt ?? null,
     version: problem.version,
     createdAt: problem.createdAt,
     updatedAt: problem.updatedAt,
