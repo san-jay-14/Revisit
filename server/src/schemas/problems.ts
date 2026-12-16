@@ -6,12 +6,15 @@ import {
   MAX_TOPIC_LENGTH,
   MAX_TOPICS,
   MAX_URL_LENGTH,
+  OUTCOMES,
   PLATFORMS,
 } from "../models/Problem";
 import { normalizeTopics, normalizeUrl } from "../services/problems";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
+const MAX_ATTEMPT_MINUTES = 600;
+const MAX_ATTEMPT_NOTE_LENGTH = 1000;
 const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
 const title = z.string().trim().min(1).max(MAX_TITLE_LENGTH);
@@ -39,6 +42,14 @@ const topics = z
   .array(z.string())
   .transform(normalizeTopics)
   .pipe(z.array(z.string().min(1).max(MAX_TOPIC_LENGTH)).max(MAX_TOPICS));
+
+// Strict: attemptedAt and quality are set by the server, so sending them is an error.
+export const attemptInputSchema = z.strictObject({
+  outcome: z.enum(OUTCOMES),
+  timeMinutes: z.number().int().min(1).max(MAX_ATTEMPT_MINUTES),
+  confidence: z.number().int().min(1).max(5),
+  note: z.string().max(MAX_ATTEMPT_NOTE_LENGTH).optional(),
+});
 
 export const createProblemSchema = z.strictObject({
   title,
@@ -73,6 +84,7 @@ export const problemIdSchema = z.object({
   id: z.string().regex(OBJECT_ID_PATTERN, "Invalid id"),
 });
 
+export type AttemptInput = z.infer<typeof attemptInputSchema>;
 export type CreateProblemInput = z.infer<typeof createProblemSchema>;
 export type UpdateProblemInput = z.infer<typeof updateProblemSchema>;
 export type ListQuery = z.infer<typeof listQuerySchema>;

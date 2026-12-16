@@ -1,7 +1,10 @@
 import { Types } from "mongoose";
 import { AppError } from "../errors";
-import { Problem } from "../models/Problem";
-import type { CreateProblemInput, ListQuery, UpdateProblemInput } from "../schemas/problems";
+import { Problem, type DIFFICULTIES } from "../models/Problem";
+import type { AttemptInput, CreateProblemInput, ListQuery, UpdateProblemInput } from "../schemas/problems";
+import { getUserById } from "./auth";
+import { now } from "./clock";
+import { nextSchedule, type ScheduleResult, type ScheduleState } from "./scheduler";
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
 const DUPLICATE_KEY_CODE = 11000;
@@ -195,4 +198,96 @@ export async function updateProblem(userId: string, id: string, patch: UpdatePro
 export async function deleteProblem(userId: string, id: string): Promise<void> {
   const result = await Problem.deleteOne({ _id: id, userId });
   if (result.deletedCount === 0) throw notFound();
+}
+
+export interface AttemptTarget {
+  state: ScheduleState;
+  difficulty: (typeof DIFFICULTIES)[number];
+  version: number;
+}
+
+export interface AttemptWrite {
+  attempt: AttemptRecord;
+  schedule: Omit<ScheduleResult, "quality">;
+}
+
+/** The read: what the scheduler needs from the stored problem, plus the version it was read at. */
+export async function loadProblemForAttempt(userId: string, problemId: string): Promise<AttemptTarget> {
+  const problem = await Problem.findOne({ _id: problemId, userId })
+    .select("difficulty ease intervalDays repetitions nextReviewAt lastReviewedAt version")
+    .lean();
+  if (!problem) throw notFound();
+
+  return {
+    difficulty: problem.difficulty,
+    version: problem.version,
+    state: {
+      ease: problem.ease,
+      intervalDays: problem.intervalDays,
+      repetitions: problem.repetitions,
+      nextReviewAt: problem.nextReviewAt ?? null,
+      lastReviewedAt: problem.lastReviewedAt ?? null,
+    },
+  };
+}
+
+export async function loadUserTimezone(userId: string): Promise<string> {
+  const user = await getUserById(userId);
+  return user.timezone;
+}
+
+/** The compute: pure. Turns the input into the attempt to store and the new schedule. */
+export function buildAttemptWrite(
+  target: Pick<AttemptTarget, "state" | "difficulty">,
+  timezone: string,
+  input: AttemptInput,
+  attemptedAt: Date,
+): AttemptWrite {
+  const { quality, ...schedule } = nextSchedule(
+    target.state,
+    {
+      outcome: input.outcome,
+      timeMinutes: input.timeMinutes,
+      confidence: input.confidence,
+      difficulty: target.difficulty,
+      attemptedAt,
+    },
+    timezone,
+  );
+
+  return {
+    attempt: {
+      attemptedAt,
+      outcome: input.outcome,
+      timeMinutes: input.timeMinutes,
+      confidence: input.confidence,
+      ...(input.note !== undefined && { note: input.note }),
+      quality,
+    },
+    schedule,
+  };
+}
+
+/**
+ * The conditional write: only succeeds if the problem is still at the version that was read.
+ * If it does not match, the problem either changed (409) or is gone (404).
+ */
+export async function writeAttempt(userId: string, problemId: string, expectedVersion: number, write: AttemptWrite) {
+  const updated = await Problem.findOneAndUpdate(
+    { _id: problemId, userId, version: expectedVersion },
+    { $push: { attempts: write.attempt }, $set: write.schedule, $inc: { version: 1 } },
+    { returnDocument: "after", runValidators: true },
+  ).lean();
+  if (updated) return toPublicDetail(updated);
+
+  const stillExists = await Problem.exists({ _id: problemId, userId });
+  if (stillExists) throw new AppError("CONFLICT", "Problem changed, retry");
+  throw notFound();
+}
+
+export async function logAttempt(userId: string, problemId: string, input: AttemptInput) {
+  const target = await loadProblemForAttempt(userId, problemId);
+  const timezone = await loadUserTimezone(userId);
+  const write = buildAttemptWrite(target, timezone, input, now());
+  return writeAttempt(userId, problemId, target.version, write);
 }

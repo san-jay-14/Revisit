@@ -1,6 +1,13 @@
 import type { RequestHandler } from "express";
 import type { ListQuery } from "../schemas/problems";
-import { createProblem, deleteProblem, getProblem, listProblems, updateProblem } from "../services/problems";
+import {
+  createProblem,
+  deleteProblem,
+  getProblem,
+  listProblems,
+  logAttempt,
+  updateProblem,
+} from "../services/problems";
 
 // requireAuth has already set userId on every problems route.
 function callerId(userId: string | undefined): string {
@@ -25,6 +32,11 @@ export const get: RequestHandler<{ id: string }> = async (req, res) => {
 export const update: RequestHandler<{ id: string }> = async (req, res) => {
   const problem = await updateProblem(callerId(req.userId), req.params.id, req.body);
   res.status(200).json(problem);
+};
+
+export const addAttempt: RequestHandler<{ id: string }> = async (req, res) => {
+  const problem = await logAttempt(callerId(req.userId), req.params.id, req.body);
+  res.status(201).json(problem);
 };
 
 export const remove: RequestHandler<{ id: string }> = async (req, res) => {
