@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, toFormErrors, type FormErrors } from "../api/http";
 import { createProblem } from "../api/problems";
+import { useToast } from "../hooks/useToast";
 import {
   ATTEMPT_FIELDS,
   AttemptFields,
@@ -22,6 +23,7 @@ function toErrors(error: unknown): FormErrors {
 
 export function AddProblemPage() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [draft, setDraft] = useState(emptyProblemDraft);
   const [withAttempt, setWithAttempt] = useState(false);
   const [attempt, setAttempt] = useState(emptyAttemptDraft);
@@ -36,16 +38,24 @@ export function AddProblemPage() {
         ...toCreateInput(draft),
         ...(withAttempt && { firstAttempt: toAttemptInput(attempt) }),
       });
+      toast.success("Problem added");
       navigate(`/problems/${problem.id}`);
     } catch (error) {
       setErrors(toErrors(error));
+      toast.error("Could not add the problem. Check the highlighted fields.");
       setSubmitting(false);
     }
   }
 
   return (
     <>
-      <h1>Add problem</h1>
+      <div className="page-head">
+        <div>
+          <h1>Add problem</h1>
+          <p className="muted">Track a problem so Revisit can schedule its reviews.</p>
+        </div>
+      </div>
+      <div className="card form-card">
       <ProblemForm
         value={draft}
         onChange={setDraft}
@@ -71,6 +81,7 @@ export function AddProblemPage() {
           )}
         </fieldset>
       </ProblemForm>
+      </div>
     </>
   );
 }

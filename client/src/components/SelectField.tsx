@@ -15,7 +15,7 @@ interface SelectFieldProps {
 export function SelectField({ name, label, value, options, onChange, placeholder, error }: SelectFieldProps) {
   const errorId = `${name}-error`;
   return (
-    <div className="field">
+    <div className={`field${error ? " has-error" : ""}`}>
       <label htmlFor={name}>{label}</label>
       <select
         id={name}

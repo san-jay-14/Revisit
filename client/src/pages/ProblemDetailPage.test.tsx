@@ -135,7 +135,6 @@ it("shows a duplicate URL (409) under the URL field while editing", async () => 
 });
 
 it("deletes only after the user confirms, then returns to the list", async () => {
-  const confirm = vi.spyOn(window, "confirm");
   const fetchMock = mockApi({
     ...ME,
     "GET /api/problems/p1": problem(),
@@ -145,12 +144,13 @@ it("deletes only after the user confirms, then returns to the list", async () =>
   renderAt("/problems/p1");
   const deleteButton = await screen.findByRole("button", { name: "Delete" });
 
-  confirm.mockReturnValueOnce(false);
+  const confirmDialog = () => within(screen.getByRole("dialog", { name: "Delete this problem?" }));
   fireEvent.click(deleteButton);
+  fireEvent.click(confirmDialog().getByRole("button", { name: "Cancel" }));
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
 
-  confirm.mockReturnValueOnce(true);
   fireEvent.click(deleteButton);
+  fireEvent.click(confirmDialog().getByRole("button", { name: "Delete" }));
   expect(await screen.findByRole("heading", { name: "Problems" })).toBeTruthy();
   expect(fetchMock).toHaveBeenCalledWith("/api/problems/p1", expect.objectContaining({ method: "DELETE" }));
 });

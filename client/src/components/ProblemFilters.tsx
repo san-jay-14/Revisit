@@ -23,7 +23,7 @@ export function ProblemFilters({ filters, onChange, onClear }: ProblemFiltersPro
   }
 
   return (
-    <form className="filters" onSubmit={handleSubmit} role="search" aria-label="Filter problems">
+    <form className="filters card" onSubmit={handleSubmit} role="search" aria-label="Filter problems">
       <FormField name="q" label="Search title" value={q} onChange={setQ} />
       <FormField name="topic" label="Topic" value={topic} onChange={setTopic} />
       <SelectField
@@ -43,7 +43,7 @@ export function ProblemFilters({ filters, onChange, onClear }: ProblemFiltersPro
         onChange={(platform) => onChange({ platform })}
       />
       <div className="actions">
-        <button type="submit">Search</button>
+        <button type="submit" className="primary">Search</button>
         {isFiltered && (
           <button type="button" onClick={onClear}>
             Clear filters

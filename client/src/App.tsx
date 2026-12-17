@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { PublicOnly } from "./components/PublicOnly";
 import { RequireAuth } from "./components/RequireAuth";
 import { AuthProvider } from "./hooks/useAuth";
+import { ToastProvider } from "./hooks/useToast";
 import { AddProblemPage } from "./pages/AddProblemPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProblemDetailPage } from "./pages/ProblemDetailPage";
@@ -13,6 +14,7 @@ import { RegisterPage } from "./pages/RegisterPage";
 
 export function App() {
   return (
+    <ToastProvider>
     <AuthProvider>
       <AuthGate>
         <Routes>
@@ -32,5 +34,6 @@ export function App() {
         </Routes>
       </AuthGate>
     </AuthProvider>
+    </ToastProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, toFormErrors, type FormErrors } from "../api/http";
 import { logAttempt } from "../api/problems";
+import type { ProblemDetail } from "../api/types";
 import { ATTEMPT_FIELDS, AttemptFields, emptyAttemptDraft, toAttemptInput } from "./AttemptFields";
 
 const CONFLICT_MESSAGE = "Problem changed, try again";
@@ -11,7 +12,7 @@ interface LogAttemptDialogProps {
   open: boolean;
   onClose: () => void;
   /** The attempt was saved. */
-  onLogged: () => void;
+  onLogged: (problem: ProblemDetail) => void;
   /** Another change got in first (409). The dialog stays open so the user can submit again. */
   onConflict: () => void;
 }
@@ -35,9 +36,9 @@ export function LogAttemptDialog({ problemId, open, onClose, onLogged, onConflic
     setSubmitting(true);
     setErrors(NO_ERRORS);
     try {
-      await logAttempt(problemId, toAttemptInput(draft));
+      const problem = await logAttempt(problemId, toAttemptInput(draft));
       setDraft(emptyAttemptDraft());
-      onLogged();
+      onLogged(problem);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setErrors({ fields: {}, form: CONFLICT_MESSAGE });
@@ -53,15 +54,16 @@ export function LogAttemptDialog({ problemId, open, onClose, onLogged, onConflic
   return (
     <dialog ref={dialogRef} aria-labelledby="log-attempt-title" onClose={onClose}>
       <h2 id="log-attempt-title">Log attempt</h2>
+      <p className="muted dialog-sub">How did it go? The next review date is set from your answers.</p>
       <form onSubmit={handleSubmit} noValidate>
         {errors.form && (
-          <p className="form-error" role="alert">
+          <p className="form-error banner banner-error" role="alert">
             {errors.form}
           </p>
         )}
         <AttemptFields value={draft} onChange={setDraft} errors={errors.fields} />
-        <div className="actions">
-          <button type="submit" disabled={submitting}>
+        <div className="actions end">
+          <button type="submit" className="primary" disabled={submitting}>
             {submitting ? "Saving…" : "Log attempt"}
           </button>
           <button type="button" onClick={onClose} disabled={submitting}>

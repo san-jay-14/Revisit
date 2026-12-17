@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ApiError, toFormErrors, type FormErrors } from "../api/http";
 import { updateProblem } from "../api/problems";
+import { useToast } from "../hooks/useToast";
 import type { Problem } from "../api/types";
 import { draftFromProblem, PROBLEM_FIELDS, ProblemForm, toPatchInput } from "./ProblemForm";
 
@@ -13,6 +14,7 @@ interface EditProblemFormProps {
 }
 
 export function EditProblemForm({ problem, onSaved, onCancel }: EditProblemFormProps) {
+  const toast = useToast();
   const [draft, setDraft] = useState(() => draftFromProblem(problem));
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [submitting, setSubmitting] = useState(false);
@@ -27,6 +29,7 @@ export function EditProblemForm({ problem, onSaved, onCancel }: EditProblemFormP
       const duplicate = error instanceof ApiError && error.status === 409;
       setErrors(duplicate ? { fields: { url: error.message }, form: null } : toFormErrors(error, PROBLEM_FIELDS));
       setSubmitting(false);
+      toast.error("Could not save the changes. Check the highlighted fields.");
     }
   }
 

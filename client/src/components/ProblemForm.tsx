@@ -98,7 +98,7 @@ export function ProblemForm({
   return (
     <form onSubmit={handleSubmit} noValidate>
       {formError && (
-        <p className="form-error" role="alert">
+        <p className="form-error banner banner-error" role="alert">
           {formError}
         </p>
       )}
@@ -129,8 +129,8 @@ export function ProblemForm({
       />
       <TextAreaField name="notes" label="Notes (optional)" value={value.notes} onChange={set("notes")} error={errors.notes} />
       {children}
-      <div className="actions">
-        <button type="submit" disabled={submitting}>
+      <div className="actions end">
+        <button type="submit" className="primary" disabled={submitting}>
           {submitting ? "Saving…" : submitLabel}
         </button>
         {onCancel && (

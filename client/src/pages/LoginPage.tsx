@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toFormErrors, type FormErrors } from "../api/http";
+import { AuthShell } from "../components/AuthShell";
 import { FormField } from "../components/FormField";
 import { useAuth } from "../hooks/useAuth";
 
@@ -27,11 +28,18 @@ export function LoginPage() {
   }
 
   return (
-    <main className="auth-page">
-      <h1>Log in</h1>
+    <AuthShell
+      title="Log in"
+      subtitle="Pick up where you left off."
+      footer={
+        <>
+          No account? <Link to="/register">Register</Link>
+        </>
+      }
+    >
       <form onSubmit={handleSubmit} noValidate>
         {errors.form && (
-          <p className="form-error" role="alert">
+          <p className="form-error banner banner-error" role="alert">
             {errors.form}
           </p>
         )}
@@ -45,13 +53,10 @@ export function LoginPage() {
           onChange={setPassword}
           error={errors.fields.password}
         />
-        <button type="submit" disabled={submitting}>
+        <button type="submit" className="primary block" disabled={submitting}>
           {submitting ? "Logging in…" : "Log in"}
         </button>
       </form>
-      <p>
-        No account? <Link to="/register">Register</Link>
-      </p>
-    </main>
+    </AuthShell>
   );
 }

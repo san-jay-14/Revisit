@@ -1,7 +1,8 @@
 import { useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { listProblems, listQuery } from "../api/problems";
 import type { ProblemFilters as Filters } from "../api/types";
+import { Icon } from "../components/Icon";
 import { Pagination } from "../components/Pagination";
 import { ProblemFilters } from "../components/ProblemFilters";
 import { ProblemList } from "../components/ProblemList";
@@ -45,7 +46,16 @@ export function ProblemsPage() {
 
   return (
     <>
-      <h1>Problems</h1>
+      <div className="page-head">
+        <div>
+          <h1>Problems</h1>
+          <p className="muted">Everything you are tracking.</p>
+        </div>
+        <Link to="/problems/new" className="button primary">
+          <Icon name="plus" size={18} />
+          Add problem
+        </Link>
+      </div>
       <ProblemFilters
         key={`${filters.q}|${filters.topic}`}
         filters={filters}

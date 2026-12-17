@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { TopicStat } from "../api/types";
 
 export const MAX_WEAK_TOPICS = 5;
@@ -9,12 +10,17 @@ export function weakestTopics(topics: TopicStat[]): TopicStat[] {
 
 export function WeakTopics({ topics }: { topics: TopicStat[] }) {
   return (
-    <ol className="topics">
-      {topics.map((topic) => (
-        <li key={topic.topic}>
-          <strong>{topic.topic}</strong>
-          <span>{topic.masteryPercent === null ? "–" : `${topic.masteryPercent}% mastered`}</span>
-          <span className="muted">{topic.attemptedProblems} problems attempted</span>
+    <ol className="rows topics">
+      {topics.map((topic, index) => (
+        <li key={topic.topic} className="row topic-row" style={{ "--i": index } as CSSProperties}>
+          <div className="topic-head">
+            <strong>{topic.topic}</strong>
+            <span>{topic.masteryPercent === null ? "–" : `${topic.masteryPercent}% mastered`}</span>
+            <span className="muted">{topic.attemptedProblems} problems attempted</span>
+          </div>
+          <span className="meter" aria-hidden="true">
+            <span className="meter-fill" style={{ width: `${topic.masteryPercent ?? 0}%` }} />
+          </span>
         </li>
       ))}
     </ol>

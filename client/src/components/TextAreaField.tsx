@@ -10,7 +10,7 @@ interface TextAreaFieldProps {
 export function TextAreaField({ name, label, value, onChange, error }: TextAreaFieldProps) {
   const errorId = `${name}-error`;
   return (
-    <div className="field">
+    <div className={`field${error ? " has-error" : ""}`}>
       <label htmlFor={name}>{label}</label>
       <textarea
         id={name}

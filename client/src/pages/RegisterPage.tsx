@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toFormErrors, type FormErrors } from "../api/http";
+import { AuthShell } from "../components/AuthShell";
 import { FormField } from "../components/FormField";
 import { useAuth } from "../hooks/useAuth";
 
@@ -27,11 +28,18 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="auth-page">
-      <h1>Register</h1>
+    <AuthShell
+      title="Register"
+      subtitle="Create an account to start scheduling your reviews."
+      footer={
+        <>
+          Already registered? <Link to="/login">Log in</Link>
+        </>
+      }
+    >
       <form onSubmit={handleSubmit} noValidate>
         {errors.form && (
-          <p className="form-error" role="alert">
+          <p className="form-error banner banner-error" role="alert">
             {errors.form}
           </p>
         )}
@@ -44,19 +52,17 @@ export function RegisterPage() {
           value={password}
           onChange={setPassword}
           error={errors.fields.password}
+          hint="8 to 72 characters"
         />
         {errors.fields.timezone && (
           <p className="field-error" role="alert">
             Timezone: {errors.fields.timezone}
           </p>
         )}
-        <button type="submit" disabled={submitting}>
+        <button type="submit" className="primary block" disabled={submitting}>
           {submitting ? "Creating account…" : "Register"}
         </button>
       </form>
-      <p>
-        Already registered? <Link to="/login">Log in</Link>
-      </p>
-    </main>
+    </AuthShell>
   );
 }

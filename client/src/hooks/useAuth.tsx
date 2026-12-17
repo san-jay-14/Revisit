@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import * as authApi from "../api/auth";
 import { ApiError, setSessionExpiredHandler } from "../api/http";
 import type { LoginInput, User } from "../api/types";
+import { useToast } from "./useToast";
 
 type Status = "loading" | "ready" | "unreachable";
 
@@ -24,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
+  const toast = useToast();
 
   // Asks the server who the cookie belongs to: this is what keeps a page refresh logged in.
   useEffect(() => {
@@ -48,9 +50,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // A 401 on any other call means the cookie expired: drop the user so RequireAuth sends them to /login.
   useEffect(() => {
-    setSessionExpiredHandler(() => setUser(null));
+    setSessionExpiredHandler(() => {
+      setUser(null);
+      toast.info("Your session expired. Log in again.");
+    });
     return () => setSessionExpiredHandler(null);
-  }, []);
+  }, [toast]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
