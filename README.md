@@ -186,23 +186,32 @@ Limits of the tests:
 Planning, specification and documentation drafts were prepared in a Claude chat and with Claude Code. All application code was written with Code0. I reviewed and verified the code myself.
 
 ### How I used Code0
-
-[YOU: 4 to 6 sentences about your real workflow: spec-first, small prompts per phase, always reading the diff, tests written before implementation where possible.]
+I wrote the specification first (`docs/SPEC.md`, drafted in a Claude chat) and had Code0 review it before any code existed. Code0 found 7 contradictions and many ambiguities, and the amendments went back into the spec. After that I built the app one phase at a time with one prompt per phase: auth, problems CRUD, scheduler and attempts, queue and stats, then the client pages. For the scheduler and for queue and stats, the tests were written before the implementation, so Code0 had to make failing tests pass. I reviewed the diffs and checked each phase by running the tests and trying the live app.
 
 ### Code0 activities
-
-| # | Task | How Code0 helped | What I independently verified | Outcome (commit) |
+| # | Task | How Code0 helped | What I verified | Outcome |
 |---|---|---|---|---|
-| 1 | [YOU] | [YOU] | [YOU] | [YOU] |
-| 2 | [YOU] | [YOU] | [YOU] | [YOU] |
-| 3 | [YOU] | [YOU] | [YOU] | [YOU] |
-
-[YOU: fill from docs/CODE0_LOG.md. Only real activities. 3 to 5 rows.]
+| 1 | Review the spec before coding | Found 7 contradictions and many ambiguities. It exposed two real design errors: my claim that logging an attempt was "one atomic write" (it is read, compute, write), and same-day repeats inflating review intervals. | The spec diff contained only the 27 amendments requested. Both fixes were later covered by tests: the stale-version 409 test and the early-practice rows in the scheduler table. | Spec amended. A `version` check and an early-practice rule were added. |
+| 2 | Implement the scheduler against failing tests | Implemented `nextSchedule` against a 21-row table of expected results that existed before the code. | The scheduler tests pass as part of the 305-test server suite (three clean runs on 17 Dec 2026). | Pure, timezone-aware scheduler with the SM-2 variant described in `docs/DECISIONS.md`. |
+| 3 | Attempts route with optimistic concurrency | Wrote the route that updates only if the stored `version` still matches, and returns 409 otherwise. | A live check of 8 parallel attempts on one problem gave 4 created and 4 conflicts. Stored attempts, successes and `version` were all equal, so no update was lost. | Concurrent attempts cannot silently overwrite each other. |
+| 4 | Queue and stats aggregations | Wrote the queue query and the aggregation pipelines for streaks, seven-day counts and topic mastery in the user's timezone. | Automated queue and stats tests, including time zone day boundaries, and a live check that one user never sees another user's data. | Dashboard numbers match the definitions in `docs/DECISIONS.md`. |
 
 ### What Code0 got wrong
-
-[YOU: real mistakes you caught, with where you found them. For example the misleading "OAuth session expired" login message was actually a missing `claude` login (finding F1 in docs/CODE0_LOG.md).]
+- **Misleading login error.** Code0 showed "OAuth session expired and could not be refreshed" when the real cause was the separate `claude` command not being logged in. Running `claude`, then `/login`, then reloading VS Code fixed it. Details are in `docs/CODE0_LOG.md` (F1).
+- **Raw validation text in the UI.** The Log attempt dialog showed "Too small: expected number to be >=1" for an empty time field instead of a plain message. I found it in a live check of the UI.
 
 ### What I wrote myself
+- I chose the app idea after rejecting several alternatives, and I agreed to cut CSV import and export to protect testing time.
+- The problem statement in section 1, in my own words.
+- The project decisions recorded in `docs/DECISIONS.md`.
 
-[YOU: the problem statement, the decisions, the test cases you changed, the explanations you can give.]
+### Where I used Claude instead of Code0
+These were done in a Claude chat or with Claude Code, not Code0, so the opening statement stays accurate:
+- The first draft of `docs/SPEC.md` and its 27 amendments.
+- A draft scheduler test table (21 rows) and a queue and stats test fixture, cross-checked against an independent reference calculation.
+- Live API and UI checks of each phase, run against the local app with throwaway accounts.
+- `scripts/smoke.mjs`, the end-to-end smoke script.
+- Documentation drafts: README, `docs/DECISIONS.md` and `docs/VERIFICATION.md`.
+- The visual redesign of the client (`client/src`: styles, layout, toasts, confirm dialog, icons), done with Claude Code on 17 Dec 2026 after the Code0 client pages. The delete confirmation moved from `window.confirm` to a `<dialog>`, and one test was updated to match.
+- `scripts/seed-demo.ts`, which fills a throwaway database for the screenshots.
+- The 17 mutation checks in `docs/VERIFICATION.md`.
