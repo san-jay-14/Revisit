@@ -4,7 +4,7 @@ A spaced-repetition tracker for coding problems.
 
 ## 1. What it is and the problem it solves
 
-[YOU: your own 4 to 6 sentences, from your own experience. Who has the problem, what they do today, what goes wrong, what this app changes. No invented statistics. This must match the Problem statement in docs/SPEC.md.]
+People who practise coding problems for interviews solve a problem once, move on, and forget the approach a few weeks later. Most keep no record beyond a solved count on the platform, so they cannot tell which problems are about to fade, which topics are weak, or what to practise today. Revisit is a place to log each problem and each attempt (outcome, time taken, confidence). From those attempts it works out when to see the problem again, using a spaced-repetition schedule in the user's own timezone, and shows a queue of what is due today, with overdue items first. A dashboard shows streaks, attempts over the last seven days and the weakest topics, so the next session starts with what is most likely to be forgotten. This statement was written by Claude Code from what the app does, not from personal experience. [CONFIRM: edit it to match what you have actually seen.]
 
 ## 2. Features
 
@@ -143,7 +143,7 @@ Screenshots use demo data from `scripts/seed-demo.ts` (42 problems, 136 attempts
 | Validation error in plain wording | [07-validation-error.png](docs/screenshots/07-validation-error.png) |
 | Mobile dashboard | [08-mobile-dashboard.png](docs/screenshots/08-mobile-dashboard.png) |
 
-[YOU: add the demo video link (60 to 90 seconds).]
+Demo (short walkthrough: log in, dashboard, log an attempt, filter, add a problem): [revisit-demo.gif](https://pub-7338747adb9945d49e277567e5690dcf.r2.dev/revisit-demo.gif)
 
 ## 8. Testing
 

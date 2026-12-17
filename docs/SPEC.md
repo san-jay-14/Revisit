@@ -13,7 +13,7 @@ A coding-problem revision tracker with spaced repetition. Users log attempts at 
 
 ## Problem statement
 
-TODO (write this yourself, in your own words, from your own experience): who has the problem, what they do today, what goes wrong, what this app changes. Only write what you have actually seen. No invented statistics.
+People who practise coding problems for interviews solve a problem once, move on, and forget the approach a few weeks later. Most keep no record beyond a solved count on the platform, so they cannot tell which problems are about to fade, which topics are weak, or what to practise today. Revisit is a place to log each problem and each attempt (outcome, time taken, confidence). From those attempts it works out when to see the problem again, using a spaced-repetition schedule in the user's own timezone, and shows a queue of what is due today, with overdue items first. A dashboard shows streaks, attempts over the last seven days and the weakest topics, so the next session starts with what is most likely to be forgotten. This statement was written by Claude Code from what the app does, not from personal experience. [CONFIRM: edit it to match what you have actually seen.]
 
 ## Stack
 
